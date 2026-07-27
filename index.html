@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SPIDEY-OS // WEB-FRAME WORKSTATION</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #0A0A0A;
+            font-family: 'Space Grotesk', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            color: #FDFBF7;
+        }
+        #root {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* BOOT / SHUTDOWN SCREEN */
+        #bootScreen, #shutdownScreen {
+            position: fixed;
+            inset: 0;
+            background: #0A0A0A;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            transition: opacity 0.8s ease;
+        }
+        #bootScreen.hidden, #shutdownScreen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #shutdownScreen {
+            z-index: 10000;
+        }
+        #shutdownScreen .shutdown-icon {
+            font-size: 5rem;
+            animation: shutdownPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes shutdownPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.6; }
+            50% { transform: scale(0.8) rotate(180deg); opacity: 0.2; }
+        }
+        #shutdownScreen .shutdown-text {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 20px;
+            color: #FF0033;
+            letter-spacing: 0.1em;
+        }
+        #shutdownScreen .shutdown-sub {
+            font-size: 0.8rem;
+            opacity: 0.5;
+            margin-top: 8px;
+            letter-spacing: 0.2em;
+        }
+        #shutdownScreen .shutdown-developer {
+            position: absolute;
+            bottom: 40px;
+            font-size: 0.8rem;
+            opacity: 0.3;
+            letter-spacing: 0.1em;
+            color: #FFD700;
+        }
+        #shutdownScreen .shutdown-bar {
+            width: 300px;
+            height: 4px;
+            background: #222;
+            margin-top: 30px;
+            border-radius: 2px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        #shutdownScreen .shutdown-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #FF0033, #FFD700);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        #bootScreen .boot-icon {
+            font-size: 5rem;
+            animation: bootPulse 1.2s ease-in-out infinite;
+        }
+        @keyframes bootPulse {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        #bootScreen .boot-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-top: 20px;
+            background: linear-gradient(90deg, #FF0033, #FFD700, #00E5FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.1em;
+        }
+        #bootScreen .boot-sub {
+            font-size: 0.8rem;
+            opacity: 0.5;
+            margin-top: 8px;
+            letter-spacing: 0.2em;
+            -webkit-text-fill-color: #FDFBF7;
+        }
+        #bootScreen .boot-bar {
+            width: 300px;
+            height: 4px;
+            background: #222;
+            margin-top: 30px;
+            border-radius: 2px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        #bootScreen .boot-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #FF0033, #FFD700);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        #bootScreen .boot-dots {
+            margin-top: 12px;
+            font-size: 0.7rem;
+            opacity: 0.3;
+            letter-spacing: 4px;
+        }
+        #bootScreen .boot-developer {
+            position: absolute;
+            bottom: 40px;
+            font-size: 0.8rem;
+            opacity: 0.3;
+            letter-spacing: 0.1em;
+            color: #FFD700;
+        }
+        #bootScreen .boot-button {
+            margin-top: 30px;
+            padding: 10px 40px;
+            background: #FF0033;
+            color: #FDFBF7;
+            border: 2px solid #FDFBF7;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 6px 6px 0 #FDFBF7;
+            transition: all 0.15s;
+            -webkit-text-fill-color: #FDFBF7;
+        }
+        #bootScreen .boot-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 6px 9px 0 #FDFBF7;
+        }
+        #bootScreen .boot-button:active {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0 #FDFBF7;
+        }
+
+        .desktop {
+            width: 100%;
+            height: 100%;
+            background: #0A0A0A;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        .desktop::before {
+            content: '🕸️';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40vw;
+            opacity: 0.03;
+            pointer-events: none;
+            animation: spiderFloat 20s ease-in-out infinite;
+            color: #FDFBF7;
+        }
+        @keyframes spiderFloat {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+            50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.2); }
+        }
+        .desktop::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 0, 51, 0.03), transparent 60%);
+            animation: bgPulse 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes bgPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.5; }
+            50% { transform: scale(1.1) rotate(3deg); opacity: 1; }
+        }
+
+        .taskbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 56px;
+            background: rgba(10, 10, 10, 0.92);
+            backdrop-filter: blur(12px);
+            border-top: 3px solid #FDFBF7;
+            box-shadow: 0 -8px 0 #FF0033, 0 -12px 30px rgba(255, 0, 51, 0.15);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            z-index: 1000;
+            gap: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: #FDFBF7;
+            overflow-x: auto;
+        }
+        .taskbar .app-tab {
+            background: rgba(10, 10, 10, 0.8);
+            border: 2px solid #FDFBF7;
+            padding: 4px 16px;
+            cursor: pointer;
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 4px 4px 0 #FF0033;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .taskbar .app-tab::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transition: left 0.5s;
+        }
+        .taskbar .app-tab:hover::after { left: 100%; }
+        .taskbar .app-tab:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 4px 6px 0 #FF0033;
+        }
+        .taskbar .app-tab:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 #FF0033;
+        }
+        .taskbar .app-tab.active {
+            background: #FF0033;
+            color: #0A0A0A;
+            border-color: #FF0033;
+            box-shadow: 4px 4px 0 #FDFBF7;
+        }
+        .taskbar .clock {
+            margin-left: auto;
+            border: 2px solid #FDFBF7;
+            padding: 4px 14px;
+            box-shadow: 4px 4px 0 #00E5FF;
+            background: rgba(0, 0, 0, 0.5);
+            font-weight: 600;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+        .taskbar .clock:hover {
+            box-shadow: 4px 4px 0 #FFD700;
+        }
+        .taskbar .status {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .taskbar .status span {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            padding: 2px 12px;
+            box-shadow: 3px 3px 0 #FFD700;
+            font-size: 0.65rem;
+            transition: all 0.3s;
+        }
+        .taskbar .status span:hover {
+            box-shadow: 3px 3px 0 #00E5FF;
+        }
+        .taskbar .shutdown-btn {
+            background: #FF0033;
+            color: #FDFBF7;
+            border: 2px solid #FDFBF7;
+            padding: 2px 14px;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 0.65rem;
+            box-shadow: 3px 3px 0 #FDFBF7;
+            transition: all 0.15s;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        .taskbar .shutdown-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 3px 5px 0 #FDFBF7;
+        }
+        .taskbar .shutdown-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #FDFBF7;
+        }
+
+        .window {
+            position: absolute;
+            top: 60px;
+            left: 60px;
+            min-width: 340px;
+            min-height: 220px;
+            background: rgba(10, 10, 10, 0.92);
+            backdrop-filter: blur(16px);
+            border: 3px solid #FDFBF7;
+            box-shadow: 12px 12px 0 #FF0033, 0 20px 60px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            resize: both;
+            overflow: auto;
+            transition: box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.2s;
+            border-radius: 4px;
+        }
+        .window.active {
+            z-index: 200;
+            box-shadow: 12px 12px 0 #00E5FF, 0 20px 60px rgba(0, 229, 255, 0.15);
+        }
+        .window:hover {
+            box-shadow: 12px 12px 0 #FFD700, 0 20px 60px rgba(255, 215, 0, 0.1);
+        }
+        .window-header {
+            background: rgba(10, 10, 10, 0.9);
+            border-bottom: 3px solid #FDFBF7;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: grab;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #FDFBF7;
+            flex-shrink: 0;
+            position: relative;
+            border-radius: 4px 4px 0 0;
+        }
+        .window-header::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #FF0033, #FFD700, #00E5FF, #FF0033);
+            background-size: 300% 100%;
+            animation: rainbowBorder 4s linear infinite;
+        }
+        @keyframes rainbowBorder {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 300% 0%; }
+        }
+        .window-header .controls {
+            display: flex;
+            gap: 8px;
+        }
+        .window-header .controls span {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            background: #FDFBF7;
+            border: 2px solid #0A0A0A;
+            text-align: center;
+            line-height: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #0A0A0A;
+            box-shadow: 3px 3px 0 #0A0A0A;
+            transition: all 0.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-radius: 2px;
+        }
+        .window-header .controls span:hover {
+            transform: scale(1.1);
+            box-shadow: 3px 3px 0 #FF0033;
+        }
+        .window-header .controls span:active {
+            transform: translate(3px, 3px);
+            box-shadow: none;
+        }
+        .window-body {
+            flex: 1;
+            padding: 16px;
+            overflow: auto;
+            background: rgba(10, 10, 10, 0.8);
+            color: #FDFBF7;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            min-height: 140px;
+            border-radius: 0 0 4px 4px;
+        }
+        .window-body::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: radial-gradient(circle at 30% 40%, rgba(255, 215, 0, 0.03) 1px, transparent 1px);
+            background-size: 6px 6px;
+            mix-blend-mode: overlay;
+            border-radius: 0 0 4px 4px;
+        }
+        .window-body>* {
+            position: relative;
+            z-index: 1;
+        }
+
+        .spidey-header {
+            background: linear-gradient(90deg, #FF0033, #FFD700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+        }
+        .app-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 4px 4px 0 #FF0033;
+            border-radius: 4px;
+        }
+        .app-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 4px 8px 0 #FF0033;
+            background: rgba(255, 0, 51, 0.1);
+        }
+        .app-card:active {
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+        .app-card .icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+        .app-card .name {
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .app-card .desc {
+            font-size: 0.6rem;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+
+        /* Spider-Sense Game */
+        .sense-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border: 4px solid #FDFBF7;
+            border-radius: 4px;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+        .sense-target {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #FF0033;
+            border-radius: 50%;
+            box-shadow: 0 0 50px #FF0033, 0 0 100px rgba(255, 0, 51, 0.3);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.08s ease;
+            pointer-events: none;
+        }
+        .sense-target.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .sense-target.hit {
+            background: #00E5FF;
+            box-shadow: 0 0 60px #00E5FF;
+            transition: transform 0.1s ease;
+            transform: translate(-50%, -50%) scale(0.3);
+        }
+        .sense-target.miss {
+            background: #FF0033;
+            box-shadow: 0 0 60px #FF0033;
+            transition: transform 0.1s ease;
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+        .sense-stats {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+            align-items: center;
+        }
+        .sense-stats div {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            padding: 6px 16px;
+            box-shadow: 4px 4px 0 #00E5FF;
+            font-weight: 600;
+            border-radius: 3px;
+            font-size: 0.7rem;
+        }
+        .sense-stats .best {
+            background: #FFD700;
+            color: #0A0A0A;
+            box-shadow: 4px 4px 0 #FF0033;
+        }
+
+        /* Villain Database */
+        .villain-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 8px;
+        }
+        .villain-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            padding: 12px;
+            border-radius: 4px;
+            box-shadow: 4px 4px 0 #00E5FF;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .villain-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 4px 6px 0 #00E5FF;
+        }
+        .villain-card .name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .villain-card .threat {
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+        .villain-card .weakness {
+            font-size: 0.6rem;
+            margin-top: 4px;
+        }
+
+        /* NYC Map */
+        .map-container {
+            position: relative;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .map-blip {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #FF0033;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #FF0033, 0 0 40px rgba(255, 0, 51, 0.3);
+            animation: blipPulse 1s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes blipPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+        }
+
+        /* Web Recipes */
+        .recipe-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+        }
+        .recipe-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FFD700;
+            padding: 12px;
+            border-radius: 4px;
+            box-shadow: 4px 4px 0 #FFD700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .recipe-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 4px 6px 0 #FFD700;
+        }
+
+        /* Spider-Verse */
+        .verse-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+        }
+        .verse-card {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .verse-card:hover {
+            transform: scale(1.05);
+        }
+
+        /* Suit Selector */
+        .suit-preview {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #FDFBF7;
+            padding: 20px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        /* Spider-Run Game (Flappy Bird style) */
+        .spider-run-canvas {
+            width: 100%;
+            height: 320px;
+            background: #0A0A0A;
+            border: 4px solid #FDFBF7;
+            border-radius: 4px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        @media (max-width: 700px) {
+            .window {
+                top: 40px;
+                left: 10px;
+                right: 10px;
+                min-width: unset;
+                width: auto;
+                max-height: 80vh;
+            }
+            .taskbar {
+                font-size: 0.55rem;
+                padding: 0 6px;
+                gap: 4px;
+                height: 48px;
+            }
+            .taskbar .app-tab {
+                padding: 2px 10px;
+                font-size: 0.55rem;
+            }
+            .taskbar .shutdown-btn {
+                font-size: 0.5rem;
+                padding: 1px 8px;
+            }
+            .app-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+            .sense-container {
+                height: 200px;
+            }
+            .spider-run-canvas {
+                height: 200px;
+            }
+            #bootScreen .boot-icon, #shutdownScreen .shutdown-icon {
+                font-size: 3rem;
+            }
+            #bootScreen .boot-text, #shutdownScreen .shutdown-text {
+                font-size: 1.2rem;
+            }
+            #bootScreen .boot-bar, #shutdownScreen .shutdown-bar {
+                width: 200px;
+            }
+            .villain-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .recipe-grid {
+                grid-template-columns: 1fr;
+            }
+            .verse-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- BOOT SCREEN -->
+    <div id="bootScreen">
+        <div class="boot-icon">🕷️</div>
+        <div class="boot-text">SPIDEY-OS</div>
+        <div class="boot-sub">WEB-FRAME WORKSTATION v3.0</div>
+        <div class="boot-bar">
+            <div class="boot-bar-fill" id="bootFill"></div>
+        </div>
+        <div class="boot-dots" id="bootDots">Initializing</div>
+        <button class="boot-button" id="bootButton">🚀 LAUNCH SYSTEM</button>
+        <div class="boot-developer">👨‍💻 GOKUL</div>
+    </div>
+
+    <!-- SHUTDOWN SCREEN -->
+    <div id="shutdownScreen" class="hidden">
+        <div class="shutdown-icon">⏻</div>
+        <div class="shutdown-text">SHUTTING DOWN</div>
+        <div class="shutdown-sub">SPIDEY-OS v3.0</div>
+        <div class="shutdown-bar">
+            <div class="shutdown-bar-fill" id="shutdownFill"></div>
+        </div>
+        <div class="shutdown-developer">👨‍💻 GOKUL</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ---------- BOOT / SHUTDOWN ----------
+        let bootProgress = 0;
+        const bootFill = document.getElementById('bootFill');
+        const bootDots = document.getElementById('bootDots');
+        const bootScreen = document.getElementById('bootScreen');
+        const bootButton = document.getElementById('bootButton');
+        const shutdownScreen = document.getElementById('shutdownScreen');
+        const shutdownFill = document.getElementById('shutdownFill');
+
+        let bootComplete = false;
+        let desktopInitialized = false;
+
+        function updateBoot() {
+            bootProgress += Math.random() * 3 + 1;
+            if (bootProgress > 100) bootProgress = 100;
+            bootFill.style.width = bootProgress + '%';
+            const dots = '.'.repeat(Math.floor(bootProgress / 10) % 4);
+            bootDots.textContent = 'Initializing' + dots;
+
+            if (bootProgress < 100) {
+                setTimeout(updateBoot, 80 + Math.random() * 100);
+            } else {
+                bootDots.textContent = 'System Ready! 🕸️';
+                bootComplete = true;
+                bootButton.style.display = 'block';
+            }
+        }
+
+        bootButton.addEventListener('click', () => {
+            if (!bootComplete) return;
+            bootScreen.classList.add('hidden');
+            setTimeout(() => {
+                bootScreen.style.display = 'none';
+                if (!desktopInitialized) {
+                    initDesktop();
+                    desktopInitialized = true;
+                }
+            }, 800);
+        });
+
+        // Shutdown function
+        function shutdownSystem() {
+            // Close all windows
+            document.querySelectorAll('.window').forEach(w => w.remove());
+
+            // Show shutdown screen
+            shutdownScreen.classList.remove('hidden');
+            let progress = 0;
+
+            function updateShutdown() {
+                progress += 2 + Math.random() * 4;
+                if (progress > 100) progress = 100;
+                shutdownFill.style.width = progress + '%';
+
+                if (progress < 100) {
+                    setTimeout(updateShutdown, 60 + Math.random() * 80);
+                } else {
+                    // After shutdown, show boot screen again
+                    setTimeout(() => {
+                        shutdownScreen.classList.add('hidden');
+                        // Reset boot
+                        bootProgress = 0;
+                        bootFill.style.width = '0%';
+                        bootDots.textContent = 'Initializing';
+                        bootScreen.style.display = 'flex';
+                        bootScreen.classList.remove('hidden');
+                        bootButton.style.display = 'none';
+                        bootComplete = false;
+                        // Remove desktop
+                        const desktop = document.querySelector('.desktop');
+                        if (desktop) desktop.remove();
+                        desktopInitialized = false;
+                        // Start boot again
+                        setTimeout(updateBoot, 300);
+                    }, 500);
+                }
+            }
+            updateShutdown();
+        }
+
+        // Start boot animation
+        updateBoot();
+
+        // ---------- AUDIO ENGINE ----------
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = new AudioCtx();
+
+        function playBeep(freq = 800, dur = 0.08, type = 'square', vol = 0.15) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.value = vol;
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur);
+            } catch (e) { /* ignore */ }
+        }
+
+        function playClick() { playBeep(1200, 0.05, 'square', 0.12); }
+        function playShoot() { playBeep(600, 0.12, 'sawtooth', 0.15); }
+        function playBuzz() { playBeep(200, 0.3, 'sawtooth', 0.2); }
+        function playHit() { playBeep(1800, 0.06, 'square', 0.1); }
+        function playRank() { playBeep(1400, 0.15, 'square', 0.15);
+            setTimeout(() => playBeep(1800, 0.15, 'square', 0.15), 150); }
+
+        // ---------- UTILITY ----------
+        function $(id) { return document.getElementById(id); }
+
+        // ---------- WINDOW MANAGER ----------
+        const windows = [];
+        let zIndex = 100;
+
+        function createWindow(title, contentHTML, x = 60, y = 60, w = 480, h = 420) {
+            const win = document.createElement('div');
+            win.className = 'window';
+            win.style.left = x + 'px';
+            win.style.top = y + 'px';
+            win.style.width = w + 'px';
+            win.style.height = h + 'px';
+            win.dataset.title = title;
+
+            win.innerHTML = `
+                    <div class="window-header">
+                        <span>🕸️ ${title}</span>
+                        <div class="controls">
+                            <span data-action="min">_</span>
+                            <span data-action="max">□</span>
+                            <span data-action="close">✕</span>
+                        </div>
+                    </div>
+                    <div class="window-body">${contentHTML}</div>
+                `;
+
+            document.querySelector('.desktop').appendChild(win);
+            windows.push(win);
+
+            const header = win.querySelector('.window-header');
+            let drag = false,
+                dx, dy;
+            header.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.controls')) return;
+                drag = true;
+                const rect = win.getBoundingClientRect();
+                dx = e.clientX - rect.left;
+                dy = e.clientY - rect.top;
+                win.classList.add('active');
+                zIndex += 1;
+                win.style.zIndex = zIndex;
+                playClick();
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (!drag) return;
+                win.style.left = (e.clientX - dx) + 'px';
+                win.style.top = (e.clientY - dy) + 'px';
+            });
+            document.addEventListener('mouseup', () => { drag = false; });
+
+            win.querySelectorAll('[data-action]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const action = btn.dataset.action;
+                    if (action === 'close') {
+                        win.remove();
+                        windows.splice(windows.indexOf(win), 1);
+                        playClick();
+                    } else if (action === 'min') {
+                        win.style.display = 'none';
+                        playClick();
+                    } else if (action === 'max') {
+                        if (win.style.width === '100%') {
+                            win.style.width = w + 'px';
+                            win.style.height = h + 'px';
+                            win.style.left = x + 'px';
+                            win.style.top = y + 'px';
+                        } else {
+                            win.style.width = '100%';
+                            win.style.height = 'calc(100% - 60px)';
+                            win.style.left = '0';
+                            win.style.top = '0';
+                        }
+                        playClick();
+                    }
+                });
+            });
+
+            win.addEventListener('mousedown', () => {
+                win.classList.add('active');
+                zIndex += 1;
+                win.style.zIndex = zIndex;
+            });
+
+            return win;
+        }
+
+        // ---------- APP 1: SPIDER-SENSE ----------
+        function initSpiderSense(container) {
+            let bestTime = parseInt(localStorage.getItem('spideyBestTime')) || Infinity;
+            let startTime = 0;
+            let waiting = false;
+            let active = false;
+            let timeoutId = null;
+            let attemptCount = 0;
+            let hitCount = 0;
+            let missCount = 0;
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ SPIDER-SENSE REACTION</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">⚡ Click the RED dot</span>
+                    </div>
+                    <div class="sense-container" id="senseArea">
+                        <div class="sense-target" id="senseTarget"></div>
+                    </div>
+                    <div class="sense-stats">
+                        <div>🎯 Hits: <span id="hitCount">0</span></div>
+                        <div>❌ Miss: <span id="missCount">0</span></div>
+                        <div>📊 Attempts: <span id="attemptCount">0</span></div>
+                        <div>⏱️ Last: <span id="lastTime">---</span>ms</div>
+                        <div class="best">🏆 Best: <span id="bestTime">${bestTime === Infinity ? '---' : bestTime}</span>ms</div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                        <button id="senseStart" style="background:#FF0033;color:#FDFBF7;border:none;padding:6px 20px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🔄 START</button>
+                        <button id="senseReset" style="background:#00E5FF;color:#0A0A0A;border:none;padding:6px 20px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🗑️ RESET BEST</button>
+                        <span style="font-size:0.6rem;opacity:0.5;align-self:center;" id="senseStatus">Ready</span>
+                    </div>
+                `;
+
+            const area = container.querySelector('#senseArea');
+            const target = container.querySelector('#senseTarget');
+            const hitSpan = container.querySelector('#hitCount');
+            const missSpan = container.querySelector('#missCount');
+            const attemptSpan = container.querySelector('#attemptCount');
+            const lastSpan = container.querySelector('#lastTime');
+            const bestSpan = container.querySelector('#bestTime');
+            const status = container.querySelector('#senseStatus');
+
+            function updateStats() {
+                hitSpan.textContent = hitCount;
+                missSpan.textContent = missCount;
+                attemptSpan.textContent = attemptCount;
+                if (bestTime !== Infinity) bestSpan.textContent = bestTime;
+            }
+
+            function showTarget() {
+                const x = Math.random() * (area.clientWidth - 70) + 35;
+                const y = Math.random() * (area.clientHeight - 70) + 35;
+                target.style.left = x + 'px';
+                target.style.top = y + 'px';
+                target.className = 'sense-target show';
+                active = true;
+                startTime = performance.now();
+                status.textContent = '🟢 CLICK NOW!';
+                playBeep(800, 0.06, 'sine', 0.08);
+            }
+
+            function hideTarget(hit = false) {
+                active = false;
+                if (hit) {
+                    target.className = 'sense-target hit';
+                    setTimeout(() => { target.className = 'sense-target'; }, 200);
+                } else {
+                    target.className = 'sense-target miss';
+                    setTimeout(() => { target.className = 'sense-target'; }, 200);
+                }
+            }
+
+            function startRound() {
+                if (timeoutId) clearTimeout(timeoutId);
+                waiting = false;
+                active = false;
+                target.className = 'sense-target';
+                status.textContent = '⏳ Waiting...';
+                const delay = 500 + Math.random() * 1500;
+                timeoutId = setTimeout(() => {
+                    showTarget();
+                    waiting = true;
+                }, delay);
+            }
+
+            area.addEventListener('click', (e) => {
+                const rect = area.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+
+                if (!active) {
+                    if (waiting) return;
+                    return;
+                }
+
+                const targetRect = target.getBoundingClientRect();
+                const targetCenterX = targetRect.left - rect.left + targetRect.width / 2;
+                const targetCenterY = targetRect.top - rect.top + targetRect.height / 2;
+                const distance = Math.hypot(clickX - targetCenterX, clickY - targetCenterY);
+                const hitRadius = targetRect.width / 2;
+
+                if (distance <= hitRadius) {
+                    const elapsed = Math.round(performance.now() - startTime);
+                    attemptCount++;
+                    hitCount++;
+                    if (elapsed < bestTime) {
+                        bestTime = elapsed;
+                        localStorage.setItem('spideyBestTime', String(bestTime));
+                        playRank();
+                    } else {
+                        playHit();
+                    }
+                    hideTarget(true);
+                    lastSpan.textContent = elapsed;
+                    bestSpan.textContent = bestTime === Infinity ? '---' : bestTime;
+                    status.textContent = `✅ ${elapsed}ms!`;
+                    updateStats();
+                    waiting = false;
+                    setTimeout(startRound, 400);
+                } else {
+                    attemptCount++;
+                    missCount++;
+                    hideTarget(false);
+                    status.textContent = '❌ Missed the dot!';
+                    playBuzz();
+                    updateStats();
+                    waiting = false;
+                    setTimeout(startRound, 500);
+                }
+            });
+
+            container.querySelector('#senseStart').addEventListener('click', () => {
+                if (timeoutId) clearTimeout(timeoutId);
+                attemptCount = 0;
+                hitCount = 0;
+                missCount = 0;
+                updateStats();
+                status.textContent = '🔄 Starting...';
+                playClick();
+                setTimeout(startRound, 300);
+            });
+
+            container.querySelector('#senseReset').addEventListener('click', () => {
+                bestTime = Infinity;
+                localStorage.setItem('spideyBestTime', String(bestTime));
+                bestSpan.textContent = '---';
+                playClick();
+                status.textContent = '🗑️ Best time reset';
+            });
+
+            status.textContent = '🔄 Click START to begin';
+            updateStats();
+        }
+
+        // ---------- APP 2: SPIDER-RUN (Flappy Bird style) ----------
+        function initSpiderRun(container) {
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ SPIDER-RUN</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">🕹️ Click/SPACE to fly</span>
+                    </div>
+                    <canvas class="spider-run-canvas" id="runCanvas"></canvas>
+                    <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+                        <button id="runStart" style="background:#FF0033;color:#FDFBF7;border:none;padding:6px 20px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🎮 START</button>
+                        <button id="runReset" style="background:#00E5FF;color:#0A0A0A;border:none;padding:6px 20px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🔄 RESET</button>
+                        <span id="runScore" style="font-size:0.7rem;">Score: 0</span>
+                        <span id="runBest" style="font-size:0.6rem;opacity:0.6;">Best: 0</span>
+                        <span id="runStatus" style="font-size:0.6rem;opacity:0.6;">Click START to begin</span>
+                    </div>
+                `;
+
+            const canvas = container.querySelector('#runCanvas');
+            const ctx = canvas.getContext('2d');
+            let w = canvas.width = canvas.clientWidth;
+            let h = canvas.height = canvas.clientHeight;
+
+            let gameRunning = false;
+            let score = 0;
+            let bestScore = parseInt(localStorage.getItem('spiderRunBest')) || 0;
+
+            // Spider
+            let spider = {
+                x: 60,
+                y: h / 2,
+                vy: 0,
+                radius: 16,
+                rotation: 0
+            };
+
+            // Obstacles
+            let obstacles = [];
+            let frame = 0;
+
+            // Collectibles
+            let collectibles = [];
+
+            // Particles
+            let particles = [];
+
+            const GRAVITY = 0.35;
+            const JUMP_FORCE = -6;
+            const OBSTACLE_SPEED = 3.5;
+
+            function resetGame() {
+                spider.y = h / 2;
+                spider.vy = 0;
+                spider.rotation = 0;
+                obstacles = [];
+                collectibles = [];
+                particles = [];
+                score = 0;
+                frame = 0;
+                gameRunning = false;
+                container.querySelector('#runScore').textContent = 'Score: 0';
+                container.querySelector('#runStatus').textContent = 'Click START to begin';
+                draw();
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+
+                // Background gradient
+                const grad = ctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, '#0A0A0A');
+                grad.addColorStop(0.5, '#1a0a0a');
+                grad.addColorStop(1, '#0A0A0A');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Grid buildings (NYC skyline)
+                const buildings = [
+                    { x: 0, w: 30, h: 80 }, { x: 40, w: 25, h: 120 }, { x: 75, w: 35, h: 60 },
+                    { x: 120, w: 20, h: 140 }, { x: 150, w: 40, h: 90 }, { x: 200, w: 25, h: 110 },
+                    { x: 235, w: 30, h: 70 }, { x: 275, w: 35, h: 130 }, { x: 320, w: 20, h: 100 },
+                    { x: 350, w: 40, h: 85 }, { x: 400, w: 25, h: 115 }, { x: 435, w: 30, h: 65 },
+                    { x: 475, w: 35, h: 125 }, { x: 520, w: 20, h: 95 }, { x: 550, w: 40, h: 75 },
+                    { x: 600, w: 25, h: 135 }, { x: 635, w: 30, h: 105 }
+                ];
+
+                buildings.forEach(b => {
+                    const bx = (b.x - frame * 0.5) % (w + 50);
+                    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                    ctx.fillRect(bx, h - b.h - 10, b.w, b.h);
+                    ctx.fillStyle = 'rgba(255,215,0,0.02)';
+                    for (let wy = 0; wy < b.h - 10; wy += 15) {
+                        for (let wx = 4; wx < b.w - 4; wx += 12) {
+                            ctx.fillRect(bx + wx, h - b.h - 10 + wy + 4, 4, 6);
+                        }
+                    }
+                });
+
+                // Ground
+                ctx.fillStyle = '#FDFBF7';
+                ctx.fillRect(0, h - 10, w, 10);
+                ctx.fillStyle = '#FF0033';
+                ctx.fillRect(0, h - 10, w, 2);
+
+                // Collectibles
+                collectibles.forEach(c => {
+                    const pulse = Math.sin(Date.now() / 300 + c.x) * 2 + 8;
+                    ctx.fillStyle = '#FFD700';
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = pulse;
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#0A0A0A';
+                    ctx.font = '12px monospace';
+                    ctx.fillText('🕸️', c.x - 6, c.y + 4);
+                });
+
+                // Obstacles (buildings as obstacles)
+                obstacles.forEach(o => {
+                    ctx.fillStyle = '#FF0033';
+                    ctx.shadowColor = '#FF0033';
+                    ctx.shadowBlur = 15;
+                    ctx.fillRect(o.x, o.y, o.w, o.h);
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#FDFBF7';
+                    ctx.font = '8px monospace';
+                    ctx.fillText('🏢', o.x + 2, o.y + 12);
+                });
+
+                // Particles
+                particles.forEach(p => {
+                    ctx.fillStyle = `rgba(0,229,255,${p.life / 30})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Spider
+                ctx.save();
+                ctx.translate(spider.x, spider.y);
+                ctx.rotate(spider.rotation);
+
+                // Body
+                ctx.fillStyle = '#FF0033';
+                ctx.shadowColor = '#FF0033';
+                ctx.shadowBlur = 25;
+                ctx.beginPath();
+                ctx.arc(0, 0, spider.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Eyes
+                ctx.fillStyle = '#FDFBF7';
+                ctx.beginPath();
+                ctx.arc(-5, -5, 5, 0, Math.PI * 2);
+                ctx.arc(5, -5, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0A0A0A';
+                ctx.beginPath();
+                ctx.arc(-4, -6, 2, 0, Math.PI * 2);
+                ctx.arc(6, -6, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Web pattern
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(angle) * spider.radius * 0.7, Math.sin(angle) * spider.radius * 0.7);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // UI
+                ctx.fillStyle = '#FDFBF7';
+                ctx.font = 'bold 16px monospace';
+                ctx.fillText(`🎯 ${Math.floor(score)}`, 10, 30);
+                ctx.fillStyle = '#FFD700';
+                ctx.fillText(`👑 ${bestScore}`, 10, 52);
+
+                if (!gameRunning && score === 0) {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = 'bold 24px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🕷️ SPIDER-RUN', w / 2, h / 2 - 20);
+                    ctx.fillStyle = '#FDFBF7';
+                    ctx.font = '14px monospace';
+                    ctx.fillText('Click START or press SPACE', w / 2, h / 2 + 30);
+                    ctx.textAlign = 'left';
+                }
+
+                if (gameRunning && obstacles.length === 0 && frame < 100) {
+                    ctx.fillStyle = '#00E5FF';
+                    ctx.font = '12px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🕸️ Click to fly!', w / 2, 40);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            function spawnObstacle() {
+                const height = 30 + Math.random() * 50;
+                const x = w + 20;
+                const y = h - 10 - height;
+                obstacles.push({ x, y, w: 25, h: height });
+            }
+
+            function spawnCollectible() {
+                if (Math.random() > 0.3) return;
+                const x = w + 20;
+                const y = 20 + Math.random() * (h - 60);
+                collectibles.push({ x, y });
+            }
+
+            function update() {
+                if (!gameRunning) return;
+
+                frame++;
+
+                // Spider physics
+                spider.vy += GRAVITY;
+                spider.y += spider.vy;
+
+                // Rotation based on velocity
+                spider.rotation = Math.min(Math.max(spider.vy * 0.03, -0.4), 0.4);
+
+                // Ground / ceiling
+                if (spider.y + spider.radius > h - 10) {
+                    spider.y = h - 10 - spider.radius;
+                    spider.vy = 0;
+                    gameRunning = false;
+                    container.querySelector('#runStatus').textContent = '💀 Game Over! Click START to restart';
+                    if (score > bestScore) {
+                        bestScore = Math.floor(score);
+                        localStorage.setItem('spiderRunBest', String(bestScore));
+                        container.querySelector('#runBest').textContent = `Best: ${bestScore}`;
+                        playRank();
+                    } else {
+                        playBuzz();
+                    }
+                }
+                if (spider.y - spider.radius < 0) {
+                    spider.y = spider.radius;
+                    spider.vy = 0;
+                }
+
+                // Spawn obstacles
+                if (frame % 80 === 0) spawnObstacle();
+                if (frame % 40 === 0) spawnCollectible();
+
+                // Move obstacles
+                obstacles.forEach(o => o.x -= OBSTACLE_SPEED);
+                obstacles = obstacles.filter(o => o.x > -50);
+
+                // Move collectibles
+                collectibles.forEach(c => c.x -= OBSTACLE_SPEED);
+                collectibles = collectibles.filter(c => c.x > -30);
+
+                // Check collisions
+                obstacles.forEach(o => {
+                    if (spider.x + spider.radius > o.x && spider.x - spider.radius < o.x + o.w &&
+                        spider.y + spider.radius > o.y && spider.y - spider.radius < o.y + o.h) {
+                        gameRunning = false;
+                        container.querySelector('#runStatus').textContent = '💀 Game Over! Click START to restart';
+                        if (score > bestScore) {
+                            bestScore = Math.floor(score);
+                            localStorage.setItem('spiderRunBest', String(bestScore));
+                            container.querySelector('#runBest').textContent = `Best: ${bestScore}`;
+                            playRank();
+                        } else {
+                            playBuzz();
+                        }
+                    }
+                });
+
+                // Collect collectibles
+                collectibles.forEach((c, idx) => {
+                    const dist = Math.hypot(spider.x - c.x, spider.y - c.y);
+                    if (dist < spider.radius + 10) {
+                        score += 5;
+                        collectibles.splice(idx, 1);
+                        playHit();
+                        // Particles
+                        for (let i = 0; i < 8; i++) {
+                            particles.push({
+                                x: c.x,
+                                y: c.y,
+                                vx: (Math.random() - 0.5) * 5,
+                                vy: (Math.random() - 0.5) * 5,
+                                size: 2 + Math.random() * 3,
+                                life: 20
+                            });
+                        }
+                    }
+                });
+
+                // Update particles
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+                    p.size *= 0.95;
+                });
+                particles = particles.filter(p => p.life > 0);
+
+                // Score
+                score += 0.1;
+                container.querySelector('#runScore').textContent = `Score: ${Math.floor(score)}`;
+
+                draw();
+                if (gameRunning) requestAnimationFrame(update);
+            }
+
+            function jump() {
+                if (gameRunning) {
+                    spider.vy = JUMP_FORCE;
+                    playShoot();
+                    // Particles on jump
+                    for (let i = 0; i < 4; i++) {
+                        particles.push({
+                            x: spider.x - 10,
+                            y: spider.y + spider.radius,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: Math.random() * 2,
+                            size: 2 + Math.random() * 2,
+                            life: 15
+                        });
+                    }
+                }
+            }
+
+            // Controls
+            canvas.addEventListener('click', jump);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Space') {
+                    e.preventDefault();
+                    jump();
+                }
+            });
+
+            container.querySelector('#runStart').addEventListener('click', () => {
+                if (gameRunning) return;
+                resetGame();
+                gameRunning = true;
+                container.querySelector('#runStatus').textContent = '🕸️ Running... Click to fly!';
+                container.querySelector('#runBest').textContent = `Best: ${bestScore}`;
+                playClick();
+                update();
+            });
+
+            container.querySelector('#runReset').addEventListener('click', () => {
+                resetGame();
+                container.querySelector('#runStatus').textContent = '🔄 Reset';
+                playClick();
+            });
+
+            resetGame();
+            container.querySelector('#runBest').textContent = `Best: ${bestScore}`;
+
+            window.addEventListener('resize', () => {
+                w = canvas.width = canvas.clientWidth;
+                h = canvas.height = canvas.clientHeight;
+                resetGame();
+            });
+        }
+
+        // ---------- APP 3: VILLAIN DATABASE ----------
+        function initVillainDatabase(container) {
+            const villains = [
+                { name: 'Green Goblin', threat: 'S', weakness: 'Goblin Glider', desc: 'Obsessed with Spider-Man' },
+                { name: 'Doctor Octopus', threat: 'S+', weakness: 'Magnetic Field', desc: 'Brilliant scientist' },
+                { name: 'Venom', threat: 'S', weakness: 'Sound/Fire', desc: 'Symbiote from space' },
+                { name: 'Sandman', threat: 'A', weakness: 'Water', desc: 'Morphs into sand' },
+                { name: 'Lizard', threat: 'A', weakness: 'Anti-Lizard Serum', desc: 'Dr. Connors' },
+                { name: 'Mysterio', threat: 'B+', weakness: 'Illusion breaker', desc: 'Master of illusions' },
+                { name: 'Rhino', threat: 'B', weakness: 'Slow reflexes', desc: 'Rhino suit' },
+                { name: 'Shocker', threat: 'B', weakness: 'Vibration dampening', desc: 'Vibration tech' }
+            ];
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ VILLAIN DATABASE</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">🕸️ S: Most Dangerous</span>
+                    </div>
+                    <div class="villain-grid">
+                        ${villains.map(v => `
+                            <div class="villain-card" style="border-color: ${v.threat === 'S' ? '#FF0033' : '#FDFBF7'}; box-shadow: 4px 4px 0 ${v.threat === 'S' ? '#FF0033' : '#00E5FF'};">
+                                <div class="name" style="color: ${v.threat === 'S' ? '#FF0033' : '#FFD700'};">${v.name}</div>
+                                <div class="threat">Threat Level: ${v.threat}</div>
+                                <div class="weakness">⚠️ Weakness: ${v.weakness}</div>
+                                <div style="font-size:0.6rem;opacity:0.5;margin-top:4px;">${v.desc}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="margin-top:8px;font-size:0.6rem;opacity:0.5;">🕸️ Click any villain for more info</div>
+                `;
+
+            container.querySelectorAll('.villain-card').forEach((el, i) => {
+                el.addEventListener('click', () => {
+                    const v = villains[i];
+                    playClick();
+                    alert(`🕸️ ${v.name}\nThreat Level: ${v.threat}\nWeakness: ${v.weakness}\n${v.desc}\n\n"Web-fluid recommendation: ${v.threat === 'S' ? 'High-tensile web' : 'Standard web'}"`);
+                });
+            });
+        }
+
+        // ---------- APP 4: NYC WEB MAP ----------
+        function initNYCMap(container) {
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ NYC WEB MAP</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">📡 Live crime feed</span>
+                    </div>
+                    <div class="map-container" id="mapContainer">
+                        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;pointer-events:none;">
+                            <div style="font-size:3rem;opacity:0.3;">🗽</div>
+                            <div style="font-family:monospace;font-size:0.7rem;">NYC BOROUGHS</div>
+                            <div style="display:flex;gap:12px;font-size:0.6rem;flex-wrap:wrap;justify-content:center;">
+                                <span style="color:#FF0033;">● MIDTOWN</span>
+                                <span style="color:#00E5FF;">● BROOKLYN</span>
+                                <span style="color:#FFD700;">● QUEENS</span>
+                                <span style="color:#9900FF;">● BRONX</span>
+                            </div>
+                        </div>
+                        <div id="crimeBlips" style="position:absolute;inset:0;pointer-events:none;"></div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                        <button id="scanCrime" style="background:#FF0033;color:#FDFBF7;border:none;padding:6px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🔍 SCAN FOR CRIME</button>
+                        <button id="clearBlips" style="background:#00E5FF;color:#0A0A0A;border:none;padding:6px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🗑️ CLEAR</button>
+                    </div>
+                    <div id="crimeLog" style="margin-top:6px;font-size:0.6rem;opacity:0.5;height:30px;overflow:hidden;"></div>
+                `;
+
+            const blipsContainer = container.querySelector('#crimeBlips');
+            const crimeLog = container.querySelector('#crimeLog');
+            const locations = [
+                { x: 20, y: 30, name: 'Midtown' },
+                { x: 70, y: 65, name: 'Brooklyn' },
+                { x: 55, y: 25, name: 'Queens' },
+                { x: 30, y: 55, name: 'Bronx' },
+                { x: 80, y: 45, name: 'Staten Island' }
+            ];
+
+            function addBlip() {
+                const loc = locations[Math.floor(Math.random() * locations.length)];
+                const blip = document.createElement('div');
+                blip.className = 'map-blip';
+                blip.style.left = loc.x + '%';
+                blip.style.top = loc.y + '%';
+                blipsContainer.appendChild(blip);
+                crimeLog.textContent = `🕸️ ${new Date().toLocaleTimeString()} - Distress signal detected at ${loc.name}`;
+                playHit();
+                setTimeout(() => {
+                    blip.style.opacity = '0';
+                    blip.style.transition = 'opacity 0.5s';
+                    setTimeout(() => blip.remove(), 500);
+                }, 3000);
+            }
+
+            container.querySelector('#scanCrime').addEventListener('click', () => {
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(addBlip, i * 400);
+                }
+                playShoot();
+            });
+
+            container.querySelector('#clearBlips').addEventListener('click', () => {
+                blipsContainer.innerHTML = '';
+                crimeLog.textContent = '🕸️ Blips cleared';
+                playClick();
+            });
+        }
+
+        // ---------- APP 5: WEB-FLUID RECIPES ----------
+        function initWebRecipes(container) {
+            const recipes = [
+                { name: 'Classic Web', ingredients: 'Polymer 60% • Tensile 30% • Dissolve 10%', use: 'General swinging' },
+                { name: 'High-Tensile', ingredients: 'Polymer 40% • Tensile 55% • Dissolve 5%', use: 'Rhino/Venom' },
+                { name: 'Acid-Resistant', ingredients: 'Polymer 30% • Tensile 20% • Dissolve 50%', use: 'Lizard' },
+                { name: 'Stealth Web', ingredients: 'Polymer 70% • Tensile 15% • Dissolve 15%', use: 'Night ops' },
+                { name: 'EMP Web', ingredients: 'Polymer 20% • Tensile 30% • Dissolve 50%', use: 'Tech villains' }
+            ];
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ WEB-FLUID RECIPES</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">⚗️ Synth lab</span>
+                    </div>
+                    <div class="recipe-grid">
+                        ${recipes.map(r => `
+                            <div class="recipe-card" data-recipe="${r.name}">
+                                <div style="font-weight:700;font-size:1rem;color:#00E5FF;">${r.name}</div>
+                                <div style="font-size:0.6rem;margin-top:4px;opacity:0.6;">${r.ingredients}</div>
+                                <div style="font-size:0.6rem;margin-top:4px;">🎯 ${r.use}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="recipeStatus" style="margin-top:8px;font-size:0.7rem;opacity:0.6;">🕸️ Click a recipe to synthesize</div>
+                `;
+
+            container.querySelectorAll('[data-recipe]').forEach(el => {
+                el.addEventListener('click', () => {
+                    const name = el.dataset.recipe;
+                    playShoot();
+                    const status = container.querySelector('#recipeStatus');
+                    status.textContent = `🕸️ Synthesizing ${name}... Success! 🎯`;
+                    status.style.color = '#00E5FF';
+                    setTimeout(() => {
+                        status.textContent = `🕸️ ${name} ready for deployment`;
+                    }, 1500);
+                });
+            });
+        }
+
+        // ---------- APP 6: SPIDER-VERSE PORTAL ----------
+        function initSpiderVerse(container) {
+            const spideys = [
+                { name: 'Peter Parker', universe: 'Earth-616', power: 'Classic', color: '#FF0033' },
+                { name: 'Miles Morales', universe: 'Earth-1610', power: 'Venom Blast', color: '#FFD700' },
+                { name: 'Spider-Gwen', universe: 'Earth-65', power: 'Agility', color: '#00E5FF' },
+                { name: 'Spider-Man Noir', universe: 'Earth-90214', power: 'Stealth', color: '#333' },
+                { name: 'Spider-Ham', universe: 'Earth-8311', power: 'Toon Force', color: '#FF6B6B' },
+                { name: 'Penny Parker', universe: 'Earth-14512', power: 'Mech Suit', color: '#FFD700' }
+            ];
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ SPIDER-VERSE PORTAL</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">🌌 Multiverse</span>
+                    </div>
+                    <div class="verse-grid">
+                        ${spideys.map(s => `
+                            <div class="verse-card" style="border:2px solid ${s.color};box-shadow:4px 4px 0 ${s.color};" data-spidey="${s.name}">
+                                <div style="font-size:2rem;">🕷️</div>
+                                <div style="font-weight:700;font-size:0.9rem;color:${s.color};">${s.name}</div>
+                                <div style="font-size:0.6rem;opacity:0.6;">${s.universe}</div>
+                                <div style="font-size:0.6rem;margin-top:4px;">⚡ ${s.power}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="portalStatus" style="margin-top:8px;font-size:0.7rem;opacity:0.6;">🕸️ Click a Spider to portal</div>
+                `;
+
+            container.querySelectorAll('[data-spidey]').forEach(el => {
+                el.addEventListener('click', () => {
+                    const name = el.dataset.spidey;
+                    playRank();
+                    const status = container.querySelector('#portalStatus');
+                    status.textContent = `🌌 Opening portal to ${name}'s universe... Welcome to the Spider-Verse!`;
+                    status.style.color = '#FFD700';
+                    setTimeout(() => {
+                        status.textContent = `🕸️ ${name} connected`;
+                    }, 1500);
+                });
+            });
+        }
+
+        // ---------- APP 7: SPIDER-MAN QUOTES ----------
+        function initSpiderQuotes(container) {
+            const quotes = [
+                { quote: "With great power comes great responsibility.", source: "Uncle Ben" },
+                { quote: "I'm just your friendly neighborhood Spider-Man.", source: "Peter Parker" },
+                { quote: "Everyone gets one.", source: "Spider-Man" },
+                { quote: "Sometimes, to do what's right, we have to be steady and give up the thing we want the most.",
+                    source: "Peter Parker" },
+                { quote: "No matter how many times I get hit, I always get back up.", source: "Spider-Man" },
+                { quote: "It's not about being a hero. It's about standing up when it matters.",
+                    source: "Miles Morales" },
+                { quote: "The world needs us. It needs anyone who can do something.", source: "Spider-Gwen" },
+                { quote: "In the end, we're all just trying to do the right thing.", source: "Spider-Man" }
+            ];
+
+            let currentQuote = 0;
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ SPIDER-MAN QUOTES</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">💬 Wisdom</span>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.6);border:2px solid #FFD700;padding:20px;border-radius:4px;box-shadow:6px 6px 0 #FFD700;min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+                        <div id="quoteDisplay" style="font-size:1rem;line-height:1.6;color:#FDFBF7;">${quotes[0].quote}</div>
+                        <div style="font-size:0.7rem;margin-top:12px;opacity:0.6;">— ${quotes[0].source}</div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                        <button id="prevQuote" style="background:#00E5FF;color:#0A0A0A;border:none;padding:6px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">◀ PREV</button>
+                        <button id="nextQuote" style="background:#00E5FF;color:#0A0A0A;border:none;padding:6px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">NEXT ▶</button>
+                        <button id="randomQuote" style="background:#FFD700;color:#0A0A0A;border:none;padding:6px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🎲 RANDOM</button>
+                    </div>
+                `;
+
+            function showQuote(index) {
+                const q = quotes[index % quotes.length];
+                container.querySelector('#quoteDisplay').textContent = q.quote;
+                container.querySelector('#quoteDisplay').nextElementSibling.textContent = `— ${q.source}`;
+                playClick();
+            }
+
+            container.querySelector('#prevQuote').addEventListener('click', () => {
+                currentQuote = (currentQuote - 1 + quotes.length) % quotes.length;
+                showQuote(currentQuote);
+            });
+
+            container.querySelector('#nextQuote').addEventListener('click', () => {
+                currentQuote = (currentQuote + 1) % quotes.length;
+                showQuote(currentQuote);
+            });
+
+            container.querySelector('#randomQuote').addEventListener('click', () => {
+                currentQuote = Math.floor(Math.random() * quotes.length);
+                showQuote(currentQuote);
+                playShoot();
+            });
+        }
+
+        // ---------- APP 8: SUIT SELECTOR ----------
+        function initSuitSelector(container) {
+            const suits = [
+                { name: 'Classic Red/Blue', color: '#FF0033', accent: '#00E5FF', desc: 'The original' },
+                { name: 'Stealth Black', color: '#222', accent: '#00E5FF', desc: 'Night ops' },
+                { name: 'Anti-Ock Gold', color: '#FFD700', accent: '#FF0033', desc: 'Tech resistant' },
+                { name: 'Iron Spider', color: '#FF0033', accent: '#FFD700', desc: 'Stark tech' },
+                { name: 'Spider-Man 2099', color: '#0033FF', accent: '#FF0033', desc: 'Future' },
+                { name: 'Miles Morales', color: '#FF0033', accent: '#FFD700', desc: 'Venom blast' }
+            ];
+
+            let selected = 0;
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ SUIT SELECTOR</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">👔 Cosplay</span>
+                    </div>
+                    <div class="suit-preview">
+                        <div style="font-size:4rem;">🕷️</div>
+                        <div id="suitName" style="font-weight:700;font-size:1.2rem;color:${suits[0].color};">${suits[0].name}</div>
+                        <div style="font-size:0.7rem;opacity:0.6;">${suits[0].desc}</div>
+                        <div style="display:flex;gap:4px;justify-content:center;margin-top:8px;">
+                            <div style="width:30px;height:30px;background:${suits[0].color};border:2px solid #FDFBF7;border-radius:50%;"></div>
+                            <div style="width:30px;height:30px;background:${suits[0].accent};border:2px solid #FDFBF7;border-radius:50%;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
+                        ${suits.map((s, i) => `
+                                <button data-suit="${i}" style="background:${s.color};color:${i === selected ? '#0A0A0A' : '#FDFBF7'};border:2px solid ${i === selected ? '#FFD700' : '#FDFBF7'};padding:4px 12px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;font-size:0.6rem;box-shadow:${i === selected ? '0 0 20px rgba(255,215,0,0.3)' : 'none'};">
+                                    ${s.name}
+                                </button>
+                            `).join('')}
+                    </div>
+                `;
+
+            container.querySelectorAll('[data-suit]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.suit);
+                    const suit = suits[idx];
+                    selected = idx;
+                    container.querySelector('#suitName').textContent = suit.name;
+                    container.querySelector('#suitName').style.color = suit.color;
+                    container.querySelector('#suitName').nextElementSibling.textContent = suit.desc;
+                    const colors = container.querySelectorAll('.suit-preview div:last-child div');
+                    if (colors.length >= 2) {
+                        colors[0].style.background = suit.color;
+                        colors[1].style.background = suit.accent;
+                    }
+                    container.querySelectorAll('[data-suit]').forEach(b => {
+                        b.style.borderColor = '#FDFBF7';
+                        b.style.boxShadow = 'none';
+                        b.style.color = '#FDFBF7';
+                    });
+                    btn.style.borderColor = '#FFD700';
+                    btn.style.boxShadow = '0 0 20px rgba(255,215,0,0.3)';
+                    btn.style.color = '#0A0A0A';
+                    playClick();
+                });
+            });
+        }
+
+        // ---------- APP 9: WEB-HEAD NEWS ----------
+        function initWebNews(container) {
+            const news = [
+                { title: "Spider-Man saves train full of civilians", source: "Daily Bugle", time: "2h ago" },
+                { title: "Mysterio's illusion tech stolen from museum", source: "NY1", time: "4h ago" },
+                { title: "Web-slinger spotted near Oscorp tower", source: "The Post", time: "6h ago" },
+                { title: "New web-fluid formula promises 40% more strength", source: "Science Daily", time: "12h ago" },
+                { title: "Mayor announces Spider-Man appreciation day", source: "City Hall", time: "1d ago" }
+            ];
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ WEB-HEAD NEWS</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">📰 Breaking</span>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.6);border:2px solid #FDFBF7;padding:12px;border-radius:3px;max-height:200px;overflow-y:auto;">
+                        ${news.map(n => `
+                                <div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:all 0.2s;" class="newsItem">
+                                    <div style="font-weight:600;color:#00E5FF;">${n.title}</div>
+                                    <div style="font-size:0.6rem;opacity:0.5;">${n.source} • ${n.time}</div>
+                                </div>
+                            `).join('')}
+                    </div>
+                    <div style="margin-top:8px;display:flex;gap:8px;">
+                        <button id="refreshNews" style="background:#FF0033;color:#FDFBF7;border:none;padding:4px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🔄 REFRESH</button>
+                        <span id="newsStatus" style="font-size:0.6rem;opacity:0.5;align-self:center;">🕸️ Latest updates</span>
+                    </div>
+                `;
+
+            container.querySelectorAll('.newsItem').forEach(el => {
+                el.addEventListener('click', () => {
+                    const title = el.querySelector('div').textContent;
+                    playClick();
+                    alert(`🕸️ ${title}\n\nRead full story on the Daily Bugle website.`);
+                });
+            });
+
+            container.querySelector('#refreshNews').addEventListener('click', () => {
+                const status = container.querySelector('#newsStatus');
+                status.textContent = '🕸️ Scanning for updates...';
+                playShoot();
+                setTimeout(() => {
+                    status.textContent = '🕸️ No new threats detected';
+                    playHit();
+                }, 1500);
+            });
+        }
+
+        // ---------- APP 10: DAILY BUGLE HEADLINES ----------
+        function initDailyBugle(container) {
+            const headlines = [
+                "🕷️ SPIDER-MAN STOPS BANK HEIST IN MIDTOWN",
+                "🔬 OSCORP RELEASES NEW WEB-FLUID FORMULA",
+                "🦹 MYSTERIO'S ILLUSION TECH STOLEN",
+                "🌃 WEB-SLINGER SPOTTED AT EMPIRE STATE",
+                "📰 DAILY BUGLE: 'MENACE OR HERO?'",
+                "🕸️ SPIDER-GWEN TEAMS UP WITH PETER PARKER",
+                "🏙️ NYC CRIME RATE DROPS 15%",
+                "🔴 VENOM SIGHTED NEAR WATERFRONT"
+            ];
+
+            container.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="spidey-header">🕷️ DAILY BUGLE HEADLINES</span>
+                        <span style="font-size:0.6rem;opacity:0.5;">📰 Breaking News</span>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.6);border:2px solid #FDFBF7;padding:12px;border-radius:3px;max-height:200px;overflow-y:auto;">
+                        ${headlines.map(h => `
+                                <div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:all 0.2s;" class="headline-item">
+                                    <div style="font-weight:600;color:#FFD700;">${h}</div>
+                                    <div style="font-size:0.5rem;opacity:0.3;">${new Date().toLocaleDateString()}</div>
+                                </div>
+                            `).join('')}
+                    </div>
+                    <div style="margin-top:8px;display:flex;gap:8px;">
+                        <button id="bugleRefresh" style="background:#FF0033;color:#FDFBF7;border:none;padding:4px 16px;font-family:monospace;font-weight:700;cursor:pointer;border-radius:3px;">🔄 REFRESH</button>
+                        <span id="bugleStatus" style="font-size:0.6rem;opacity:0.5;align-self:center;">🕸️ Latest news</span>
+                    </div>
+                `;
+
+            container.querySelectorAll('.headline-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    const text = el.querySelector('div').textContent;
+                    playClick();
+                    alert(`📰 ${text}\n\nFull story available at the Daily Bugle.`);
+                });
+            });
+
+            container.querySelector('#bugleRefresh').addEventListener('click', () => {
+                const status = container.querySelector('#bugleStatus');
+                status.textContent = '🕸️ Fetching latest headlines...';
+                playShoot();
+                setTimeout(() => {
+                    const newHeadline = headlines[Math.floor(Math.random() * headlines.length)];
+                    status.textContent = `✅ ${newHeadline.slice(0, 30)}...`;
+                    playHit();
+                }, 1200);
+            });
+        }
+
+        // ---------- DESKTOP ----------
+        function initDesktop() {
+            const desktop = document.createElement('div');
+            desktop.className = 'desktop';
+            document.getElementById('root').appendChild(desktop);
+
+            const taskbar = document.createElement('div');
+            taskbar.className = 'taskbar';
+            taskbar.innerHTML = `
+                    <div class="app-tab active" data-app="launcher">🚀 LAUNCHER</div>
+                    <div class="app-tab" data-app="sense">🕷️ SENSE</div>
+                    <div class="app-tab" data-app="run">🏃 RUN</div>
+                    <div class="app-tab" data-app="villains">🦹 VILLAINS</div>
+                    <div class="app-tab" data-app="map">🗺️ MAP</div>
+                    <div class="app-tab" data-app="recipes">⚗️ RECIPES</div>
+                    <div class="app-tab" data-app="spiderverse">🌌 VERSE</div>
+                    <div class="app-tab" data-app="quotes">💬 QUOTES</div>
+                    <div class="app-tab" data-app="suit">👔 SUIT</div>
+                    <div class="app-tab" data-app="news">📰 NEWS</div>
+                    <div class="app-tab" data-app="bugle">📰 BUGLE</div>
+                    <div class="status">
+                        <span>🕸️ WEB: 96%</span>
+                        <span>📡 SIG: STRONG</span>
+                    </div>
+                    <div class="clock" id="clock">--:--</div>
+                    <button class="shutdown-btn" id="shutdownBtn">⏻ SHUTDOWN</button>
+                `;
+            desktop.appendChild(taskbar);
+
+            // Shutdown button
+            document.getElementById('shutdownBtn').addEventListener('click', () => {
+                if (confirm('🕸️ Shutdown SPIDEY-OS?')) {
+                    playClick();
+                    shutdownSystem();
+                }
+            });
+
+            function updateClock() {
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                $('clock').textContent = time;
+            }
+            setInterval(updateClock, 1000);
+            updateClock();
+
+            const apps = {
+                launcher: {
+                    title: 'SPIDEY-OS LAUNCHER',
+                    content: `
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <span class="spidey-header">🕷️ SPIDEY-OS v3.0</span>
+                                <span style="font-size:0.6rem;opacity:0.5;">🕸️ Friendly Neighborhood OS</span>
+                            </div>
+                            <div class="app-grid">
+                                ${[
+                                    { icon: '🕷️', name: 'Spider-Sense', desc: 'Reaction test' },
+                                    { icon: '🏃', name: 'Spider-Run', desc: 'Flappy style' },
+                                    { icon: '🦹', name: 'Villains', desc: 'Database' },
+                                    { icon: '🗺️', name: 'NYC Map', desc: 'Crime feed' },
+                                    { icon: '⚗️', name: 'Recipes', desc: 'Web-fluid' },
+                                    { icon: '🌌', name: 'Spider-Verse', desc: 'Multiverse' },
+                                    { icon: '💬', name: 'Quotes', desc: 'Wisdom' },
+                                    { icon: '👔', name: 'Suit Selector', desc: 'Cosplay' },
+                                    { icon: '📰', name: 'Web-News', desc: 'Headlines' },
+                                    { icon: '📰', name: 'Daily Bugle', desc: 'Classic news' }
+                                ].map((app, i) => `
+                                        <div class="app-card" data-launch="${i}">
+                                            <div class="icon">${app.icon}</div>
+                                            <div class="name">${app.name}</div>
+                                            <div class="desc">${app.desc}</div>
+                                        </div>
+                                    `).join('')}
+                            </div>
+                        `,
+                    init: (container) => {
+                        const apps = ['sense', 'run', 'villains', 'map', 'recipes', 'spiderverse', 'quotes', 'suit',
+                            'news', 'bugle'
+                        ];
+                        container.querySelectorAll('[data-launch]').forEach((el, i) => {
+                            el.addEventListener('click', () => {
+                                openApp(apps[i]);
+                            });
+                        });
+                    }
+                },
+                sense: { title: 'SPIDER-SENSE REACTION', content: '', init: initSpiderSense },
+                run: { title: 'SPIDER-RUN', content: '', init: initSpiderRun },
+                villains: { title: 'VILLAIN DATABASE', content: '', init: initVillainDatabase },
+                map: { title: 'NYC WEB MAP', content: '', init: initNYCMap },
+                recipes: { title: 'WEB-FLUID RECIPES', content: '', init: initWebRecipes },
+                spiderverse: { title: 'SPIDER-VERSE PORTAL', content: '', init: initSpiderVerse },
+                quotes: { title: 'SPIDER-MAN QUOTES', content: '', init: initSpiderQuotes },
+                suit: { title: 'SUIT SELECTOR', content: '', init: initSuitSelector },
+                news: { title: 'WEB-HEAD NEWS', content: '', init: initWebNews },
+                bugle: { title: 'DAILY BUGLE HEADLINES', content: '', init: initDailyBugle }
+            };
+
+            function openApp(key) {
+                const app = apps[key];
+                if (!app) return;
+                const existing = document.querySelector(`.window[data-title="🕸️ ${app.title}"]`);
+                if (existing) {
+                    existing.style.display = 'flex';
+                    existing.classList.add('active');
+                    existing.style.zIndex = ++zIndex;
+                    return;
+                }
+                const win = createWindow(app.title, app.content, 40 + Math.random() * 120, 40 + Math.random() * 80, 520, 460);
+                setTimeout(() => {
+                    const body = win.querySelector('.window-body');
+                    if (app.init) app.init(body);
+                }, 50);
+                document.querySelectorAll('.app-tab').forEach(el => el.classList.remove('active'));
+                document.querySelector(`.app-tab[data-app="${key}"]`)?.classList.add('active');
+                playClick();
+            }
+
+            document.querySelectorAll('.app-tab').forEach(el => {
+                el.addEventListener('click', () => {
+                    openApp(el.dataset.app);
+                });
+            });
+
+            setTimeout(() => {
+                openApp('launcher');
+                openApp('sense');
+                openApp('run');
+            }, 200);
+        }
+
+        // Global audio context resume
+        document.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+
+        console.log('🕸️ SPIDEY-OS v3.0 LOADED');
+        console.log('🕷️ Added: Shutdown button with animation');
+        console.log('🏃 New: Spider-Run game (Flappy Bird style)');
+        console.log('👨‍💻 Developer: GOKUL');
+    </script>
+</body>
+</html>
